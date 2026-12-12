@@ -1,0 +1,54 @@
+# Travelbytrain evaluation results
+
+Run at 2026-12-12T15:22:25.790Z (IST date 2026-12-12).
+
+Models: NLU `openai/gpt-oss-20b`, STT `whisper-large-v3`, TTS `canopylabs/orpheus-v1-english`.
+
+## Metrics
+
+| Metric | Result | Threshold |
+| --- | --- | --- |
+| Intent accuracy | 100% | 95% |
+| Slot accuracy | 100% | stations 95%, dates 90%, others 90% |
+| Response-code accuracy | 100% | reported |
+| Task completion | 100% (20/20) | 90% |
+| Wrong bookings | 0 | 0 |
+| Unconfirmed bookings | 0 | 0 |
+| Duplicate confirm safe | yes | yes |
+| Failure-path correctness | 100% | 100% |
+| Typed-turn latency | p50 7 ms, p90 1194 ms | p50 2500 ms, p90 5000 ms |
+
+## Per group
+
+| Group | Utterances | Intent | Slots |
+| --- | --- | --- | --- |
+| INT | 10 | 100% | n/a |
+| STA | 20 | 100% | 100% |
+| DAT | 12 | 100% | 100% |
+| TRN | 8 | 100% | 100% |
+| PSG | 10 | 100% | 100% |
+| CNF | 12 | 100% | 100% |
+
+## Failure paths
+
+| ID | Behaviour | Result | Detail |
+| --- | --- | --- | --- |
+| F1 | Speech fails twice | pass | mode=text, speaks=WELCOME,ASK_BOARDING,ERR_HEARD_NOTHING,ERR_SPEECH_RETRY |
+| F2 | Station not in database | pass | step=BOARDING, speaks=WELCOME,ASK_BOARDING,ERR_STATION_NOT_FOUND |
+| F3 | Station unclear | pass | first=true, showCandidates=true, candidates=1 |
+| F4 | Wrong interpretation | pass | step=PASSENGER, field=name |
+| F5 | Zero seat availability | pass | speaks=RESULTS_FOUND,ERR_NO_SEATS, selection=false |
+| F6 | Invalid date | pass | step=DATE, speaks=ASK_DATE,ERR_DATE_RANGE |
+| F7 | Same source and destination | pass | step=DESTINATION, speaks=ASK_DESTINATION,ERR_SAME_STATION |
+| F8 | Language service unavailable | pass | fallback=true, step=DESTINATION, boarding=BCT |
+| F9 | Agent not progressing | pass | step=DATE, boarding=INDB, date=2026-12-13 |
+| F10 | Microphone blocked | pass | mode=text, speaks=WELCOME,ERR_MIC |
+| F11 | Ticket status requested | pass | speaks=WELCOME,STATUS_UNDER_WORK,ASK_INTENT_AGAIN |
+| F12 | Seats taken before confirmation | pass | step=RESULTS, bookingId=92, refreshed=true |
+| F13 | Unclear confirmation | pass | before=0, after=0, speaks=ERR_CONFIRM_UNCLEAR |
+| F14 | Groq speech limit | pass | switched=true, spokeTwice=false, shortLineOnLaterError=false |
+
+## Journeys that did not complete
+
+None.
+

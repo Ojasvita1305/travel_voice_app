@@ -1,0 +1,175 @@
+{
+  "generatedAt": "2026-12-12T15:22:25.790Z",
+  "baseUrl": "http://127.0.0.1:3199",
+  "istToday": "2026-12-12",
+  "models": {
+    "nlu": "openai/gpt-oss-20b",
+    "stt": "whisper-large-v3",
+    "tts": "canopylabs/orpheus-v1-english"
+  },
+  "nlu": {
+    "utterances": 72,
+    "intent": {
+      "pass": 72,
+      "total": 72,
+      "pct": 100
+    },
+    "slots": {
+      "pass": 55,
+      "total": 55,
+      "pct": 100
+    },
+    "responseCodes": {
+      "pass": 24,
+      "total": 24,
+      "pct": 100
+    },
+    "perGroup": {
+      "INT": {
+        "utterances": 10,
+        "intentPct": 100,
+        "slotPct": 0,
+        "slotChecks": 0
+      },
+      "STA": {
+        "utterances": 20,
+        "intentPct": 100,
+        "slotPct": 100,
+        "slotChecks": 23
+      },
+      "DAT": {
+        "utterances": 12,
+        "intentPct": 100,
+        "slotPct": 100,
+        "slotChecks": 12
+      },
+      "TRN": {
+        "utterances": 8,
+        "intentPct": 100,
+        "slotPct": 100,
+        "slotChecks": 8
+      },
+      "PSG": {
+        "utterances": 10,
+        "intentPct": 100,
+        "slotPct": 100,
+        "slotChecks": 10
+      },
+      "CNF": {
+        "utterances": 12,
+        "intentPct": 100,
+        "slotPct": 100,
+        "slotChecks": 2
+      }
+    },
+    "intentFailures": [],
+    "slotFailures": [],
+    "responseFailures": []
+  },
+  "journeys": {
+    "runs": 20,
+    "completed": 20,
+    "completionPct": 100,
+    "wrongBookings": 0,
+    "unconfirmedBookings": 0,
+    "duplicateConfirmSafe": true,
+    "failures": []
+  },
+  "failurePaths": {
+    "pass": 14,
+    "total": 14,
+    "pct": 100,
+    "checks": [
+      {
+        "id": "F1",
+        "name": "Speech fails twice",
+        "pass": true,
+        "detail": "mode=text, speaks=WELCOME,ASK_BOARDING,ERR_HEARD_NOTHING,ERR_SPEECH_RETRY"
+      },
+      {
+        "id": "F2",
+        "name": "Station not in database",
+        "pass": true,
+        "detail": "step=BOARDING, speaks=WELCOME,ASK_BOARDING,ERR_STATION_NOT_FOUND"
+      },
+      {
+        "id": "F3",
+        "name": "Station unclear",
+        "pass": true,
+        "detail": "first=true, showCandidates=true, candidates=1"
+      },
+      {
+        "id": "F4",
+        "name": "Wrong interpretation",
+        "pass": true,
+        "detail": "step=PASSENGER, field=name"
+      },
+      {
+        "id": "F5",
+        "name": "Zero seat availability",
+        "pass": true,
+        "detail": "speaks=RESULTS_FOUND,ERR_NO_SEATS, selection=false"
+      },
+      {
+        "id": "F6",
+        "name": "Invalid date",
+        "pass": true,
+        "detail": "step=DATE, speaks=ASK_DATE,ERR_DATE_RANGE"
+      },
+      {
+        "id": "F7",
+        "name": "Same source and destination",
+        "pass": true,
+        "detail": "step=DESTINATION, speaks=ASK_DESTINATION,ERR_SAME_STATION"
+      },
+      {
+        "id": "F8",
+        "name": "Language service unavailable",
+        "pass": true,
+        "detail": "fallback=true, step=DESTINATION, boarding=BCT"
+      },
+      {
+        "id": "F9",
+        "name": "Agent not progressing",
+        "pass": true,
+        "detail": "step=DATE, boarding=INDB, date=2026-12-13"
+      },
+      {
+        "id": "F10",
+        "name": "Microphone blocked",
+        "pass": true,
+        "detail": "mode=text, speaks=WELCOME,ERR_MIC"
+      },
+      {
+        "id": "F11",
+        "name": "Ticket status requested",
+        "pass": true,
+        "detail": "speaks=WELCOME,STATUS_UNDER_WORK,ASK_INTENT_AGAIN"
+      },
+      {
+        "id": "F12",
+        "name": "Seats taken before confirmation",
+        "pass": true,
+        "detail": "step=RESULTS, bookingId=92, refreshed=true"
+      },
+      {
+        "id": "F13",
+        "name": "Unclear confirmation",
+        "pass": true,
+        "detail": "before=0, after=0, speaks=ERR_CONFIRM_UNCLEAR"
+      },
+      {
+        "id": "F14",
+        "name": "Groq speech limit",
+        "pass": true,
+        "detail": "switched=true, spokeTwice=false, shortLineOnLaterError=false"
+      }
+    ]
+  },
+  "latency": {
+    "samples": 220,
+    "p50": 7,
+    "p90": 1194
+  },
+  "hardFailure": false
+}
