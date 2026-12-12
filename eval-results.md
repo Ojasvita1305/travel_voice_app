@@ -1,6 +1,6 @@
 # Travelbytrain evaluation results
 
-Run at 2026-12-12T15:22:25.790Z (IST date 2026-12-12).
+Run at 2026-12-12T15:29:58.302Z (IST date 2026-12-12).
 
 Models: NLU `openai/gpt-oss-20b`, STT `whisper-large-v3`, TTS `canopylabs/orpheus-v1-english`.
 
@@ -16,7 +16,7 @@ Models: NLU `openai/gpt-oss-20b`, STT `whisper-large-v3`, TTS `canopylabs/orpheu
 | Unconfirmed bookings | 0 | 0 |
 | Duplicate confirm safe | yes | yes |
 | Failure-path correctness | 100% | 100% |
-| Typed-turn latency | p50 7 ms, p90 1194 ms | p50 2500 ms, p90 5000 ms |
+| Typed-turn latency | p50 614 ms, p90 1023 ms | p50 2500 ms, p90 5000 ms |
 
 ## Per group
 
@@ -44,7 +44,7 @@ Models: NLU `openai/gpt-oss-20b`, STT `whisper-large-v3`, TTS `canopylabs/orpheu
 | F9 | Agent not progressing | pass | step=DATE, boarding=INDB, date=2026-12-13 |
 | F10 | Microphone blocked | pass | mode=text, speaks=WELCOME,ERR_MIC |
 | F11 | Ticket status requested | pass | speaks=WELCOME,STATUS_UNDER_WORK,ASK_INTENT_AGAIN |
-| F12 | Seats taken before confirmation | pass | step=RESULTS, bookingId=92, refreshed=true |
+| F12 | Seats taken before confirmation | pass | step=RESULTS, bookingId=115, refreshed=true |
 | F13 | Unclear confirmation | pass | before=0, after=0, speaks=ERR_CONFIRM_UNCLEAR |
 | F14 | Groq speech limit | pass | switched=true, spokeTwice=false, shortLineOnLaterError=false |
 

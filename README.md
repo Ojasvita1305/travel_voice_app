@@ -7,7 +7,8 @@ week of dates. The agent asks one question at a time, fills a shared screen as
 you talk, repeats every spoken sentence on screen word for word, and never
 books or charges anything without an explicit confirmation plus a tap on Pay.
 
-- **Live app:** `#LIVE_URL#`
+- **Live app:** https://travelbytrain.vercel.app
+- **Source:** https://github.com/Ojasvita1305/travel_voice_app
 - **Stack:** Next.js 14 (App Router) · Groq speech + language models · Neon Postgres
 - **Demo scope:** Indore Junction (INDB) ↔ Mumbai Central (BCT), four sample trains, sleeper/3A/2A
 
@@ -193,8 +194,9 @@ run time, so the set never goes stale.
 
 ### Latest results
 
-Run at 2026-12-12T15:22Z, against the production build, NLU `openai/gpt-oss-20b`,
-STT `whisper-large-v3`, TTS `canopylabs/orpheus-v1-english`. Full output is in
+Run at 2026-12-12T15:29Z **against the live deployment**
+(https://travelbytrain.vercel.app), NLU `openai/gpt-oss-20b`, STT
+`whisper-large-v3`, TTS `canopylabs/orpheus-v1-english`. Full output is in
 `eval-results.md` and `eval-results.json`.
 
 | Metric | Result | Threshold |
@@ -207,7 +209,7 @@ STT `whisper-large-v3`, TTS `canopylabs/orpheus-v1-english`. Full output is in
 | Unconfirmed bookings | 0 | 0 |
 | Duplicate confirm safe | yes | yes |
 | Failure-path correctness | 14/14 | 100% |
-| Typed-turn latency | p50 7 ms, p90 1194 ms | p50 2500 ms, p90 5000 ms |
+| Typed-turn latency | p50 614 ms, p90 1023 ms | p50 2500 ms, p90 5000 ms |
 
 | Utterance group | Utterances | Intent | Slots |
 | --- | --- | --- | --- |
@@ -225,8 +227,8 @@ covers phrasings the rules miss, and anything it cannot map with confidence is
 re-asked rather than guessed — a miss shows up as an extra question, never as a
 wrong booking.
 
-The p90 of 1194 ms is a turn that fell through to the Groq model; rule-handled
-turns are a few milliseconds.
+The p90 of about one second includes the network round trip to the deployment;
+rule-handled turns are a few milliseconds of server time plus that round trip.
 
 ### What the harness does not cover
 
