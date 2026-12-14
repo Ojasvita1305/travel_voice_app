@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T07:42:21.638Z",
+  "generatedAt": "2026-12-14T11:25:54.837Z",
   "baseUrl": "https://travelbytrain.vercel.app",
   "istToday": "2026-12-14",
   "models": {
@@ -68,12 +68,21 @@
   },
   "journeys": {
     "runs": 20,
-    "completed": 20,
-    "completionPct": 100,
+    "completed": 19,
+    "completionPct": 95,
     "wrongBookings": 0,
     "unconfirmedBookings": 0,
     "duplicateConfirmSafe": true,
-    "failures": []
+    "failures": [
+      {
+        "index": 19,
+        "ok": false,
+        "detail": "expected REVIEW before confirm, got SELECTION; speaks=ASK_TRAIN_CLASS,ASK_TRAIN_CLASS,ASK_TRAIN_CLASS",
+        "wrongBooking": false,
+        "unconfirmedBooking": false,
+        "duplicateConfirmSafe": true
+      }
+    ]
   },
   "failurePaths": {
     "pass": 14,
@@ -150,7 +159,7 @@
         "id": "F12",
         "name": "Seats taken before confirmation",
         "pass": true,
-        "detail": "step=RESULTS, bookingId=321, refreshed=true"
+        "detail": "step=RESULTS, bookingId=366, refreshed=true"
       },
       {
         "id": "F13",
@@ -167,7 +176,7 @@
     ]
   },
   "latency": {
-    "samples": 220,
+    "samples": 219,
     "p50": 614,
     "p90": 1023
   },

@@ -206,7 +206,13 @@ export class GroqEngine implements SpeechEngine {
       throw new SpeechError(code as SpeechError['code']);
     }
 
-    const data = (await response.json()) as { text?: string; confidence?: number };
+    const body = (await response.json()) as {
+      data?: { text?: string; confidence?: number };
+      text?: string;
+      confidence?: number;
+    };
+    // The speech endpoint wraps successful payloads as { ok: true, data: ... }.
+    const data = body.data ?? body;
     return {
       text: String(data.text ?? '').trim(),
       confidence: typeof data.confidence === 'number' ? data.confidence : undefined,

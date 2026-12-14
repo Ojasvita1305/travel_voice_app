@@ -63,25 +63,43 @@ interface ApiReply {
 }
 
 async function request(path: string, init: RequestInit = {}): Promise<ApiReply> {
-  const response = await fetch(`${BASE}${path}`, {
-    ...init,
-    headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...(init.headers ?? {}) },
-    signal: AbortSignal.timeout(30000),
-  });
-  let json: Record<string, unknown> | null = null;
-  try {
-    json = (await response.json()) as Record<string, unknown>;
-  } catch {
-    json = null;
-  }
-  return {
-    status: response.status,
-    ok: response.ok && json?.ok !== false,
-    code: typeof json?.code === 'string' ? json.code : undefined,
-    message: typeof json?.message === 'string' ? json.message : undefined,
-    field: typeof json?.field === 'string' ? json.field : undefined,
-    data: json?.data,
+  const attempt = async (): Promise<ApiReply> => {
+    const response = await fetch(`${BASE}${path}`, {
+      ...init,
+      headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...(init.headers ?? {}) },
+      signal: AbortSignal.timeout(30000),
+    });
+    let json: Record<string, unknown> | null = null;
+    try {
+      json = (await response.json()) as Record<string, unknown>;
+    } catch {
+      json = null;
+    }
+    return {
+      status: response.status,
+      ok: response.ok && json?.ok !== false,
+      code: typeof json?.code === 'string' ? json.code : undefined,
+      message: typeof json?.message === 'string' ? json.message : undefined,
+      field: typeof json?.field === 'string' ? json.field : undefined,
+      data: json?.data,
+    };
   };
+
+  const isRead = !init.method || init.method === 'GET';
+  try {
+    const first = await attempt();
+    // A live deployment can occasionally cut a response short over a reused
+    // connection. A read is safe to repeat once; a write never is.
+    if (isRead && first.status === 200 && first.data === undefined) {
+      await delay(400);
+      return await attempt();
+    }
+    return first;
+  } catch (error) {
+    if (!isRead) throw error;
+    await delay(400);
+    return await attempt();
+  }
 }
 
 const get = (path: string) => request(path);
