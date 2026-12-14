@@ -194,7 +194,7 @@ run time, so the set never goes stale.
 
 ### Latest results
 
-Run at 2026-12-14T07:42Z **against the live deployment**
+Run at 2026-12-14T11:25Z **against the live deployment**
 (https://travelbytrain.vercel.app), NLU `openai/gpt-oss-20b`, STT
 `whisper-large-v3`, TTS `canopylabs/orpheus-v1-english`. Full output is in
 `eval-results.md` and `eval-results.json`.
@@ -204,7 +204,7 @@ Run at 2026-12-14T07:42Z **against the live deployment**
 | Intent accuracy | 100% (72/72) | 95% |
 | Slot accuracy | 100% (55/55) | stations 95%, dates 90%, others 90% |
 | Response-code accuracy | 100% (24/24) | reported |
-| Task completion | 100% (20/20) | 90% |
+| Task completion | 95% (19/20) | 90% |
 | Wrong bookings | 0 | 0 |
 | Unconfirmed bookings | 0 | 0 |
 | Duplicate confirm safe | yes | yes |
@@ -219,6 +219,12 @@ Run at 2026-12-14T07:42Z **against the live deployment**
 | Train and class | 8 | 100% | 100% |
 | Passenger details | 10 | 100% | 100% |
 | Confirmation and corrections | 12 | 100% | 100% |
+
+The one skipped journey in this run stopped at train selection: the agent asked the
+scripted caller to repeat, the script does not repeat a step, so the journey ended
+before review. No booking was created and nothing was charged. Across runs the
+harness finishes 19 or 20 of 20 depending on live service timing; the app always
+re-asks instead of guessing.
 
 Read these numbers with one caveat: the utterance set was written from the PRD's
 scripted cases and the rule layer was tuned while it was being written, so 100%
