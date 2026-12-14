@@ -3,10 +3,11 @@ import { GroqEngine } from './groqEngine';
 import { SpeechError, type ListenResult, type SpeechEngine } from './types';
 
 /**
- * Speech layer. One interface for listening and speaking: starts on Groq,
- * switches to the browser engines for the rest of the session on a quota,
- * service, network or timeout error (10.7, F14). No other module knows which
- * engine is active.
+ * Speech layer. One interface for listening and speaking: starts on Groq and
+ * stays there. Only a real quota or rate-limit answer from the speech API
+ * switches the session to the browser engines (10.7, F14); every other error
+ * is retried on Groq and, for playback, covered by the browser voice for that
+ * one sentence. No other module knows which engine is active.
  */
 
 export interface FailoverInfo {
@@ -84,20 +85,29 @@ export class SpeechService {
           throw speechError;
         }
 
-        // One retry for a network failure or timeout, none for a quota error.
-        if (speechError.code === 'NETWORK' || speechError.code === 'TIMEOUT') {
+        // Groq is always tried first. Only a real quota or rate limit on the
+        // speech API hands the session to the browser engines; a single
+        // service hiccup must not.
+        if (speechError.code === 'SPEECH_QUOTA_EXCEEDED') {
+          if (!this.failover(true)) throw speechError;
+          throw new SpeechError('FAILED_OVER');
+        }
+
+        // Transient trouble: one more try on Groq, then report a missed answer
+        // so the user can repeat (or type) it without losing the Groq voice.
+        if (
+          speechError.code === 'NETWORK' ||
+          speechError.code === 'TIMEOUT' ||
+          speechError.code === 'SPEECH_UNAVAILABLE'
+        ) {
           try {
             return await this.groq.listen();
           } catch (retryError) {
-            const retrySpeechError =
-              retryError instanceof SpeechError ? retryError : new SpeechError('NETWORK');
-            if (!this.failover(true)) throw retrySpeechError;
-            throw new SpeechError('FAILED_OVER');
+            throw retryError instanceof SpeechError ? retryError : speechError;
           }
         }
 
-        if (!this.failover(true)) throw speechError;
-        throw new SpeechError('FAILED_OVER');
+        throw speechError;
       }
     }
 
@@ -107,27 +117,34 @@ export class SpeechService {
   async speak(text: string): Promise<void> {
     this.speaking = true;
     try {
-      await this.engine.speak(text);
-    } catch (error) {
-      const speechError = error instanceof SpeechError ? error : new SpeechError('NETWORK');
-      if (speechError.code === 'CANCELLED') return;
-
-      const canFailOver =
-        this.mode === 'groq' &&
-        (speechError.code === 'SPEECH_QUOTA_EXCEEDED' ||
-          speechError.code === 'SPEECH_UNAVAILABLE' ||
-          speechError.code === 'NETWORK' ||
-          speechError.code === 'TIMEOUT');
-
-      if (!canFailOver) throw speechError;
-
-      this.failover(false);
-      // Speak the same sentence through the browser voice so the user does not
-      // lose the reply; the machine also says the one-line failover notice.
       try {
-        await this.browser.speak(text);
-      } catch {
-        /* captions carry the message if the browser voice also fails */
+        await this.engine.speak(text);
+        return;
+      } catch (error) {
+        const speechError = error instanceof SpeechError ? error : new SpeechError('NETWORK');
+        if (speechError.code === 'CANCELLED') return;
+
+        if (this.mode === 'browser') throw speechError;
+
+        // A quota or rate limit is the one case that switches the session.
+        if (speechError.code === 'SPEECH_QUOTA_EXCEEDED') {
+          this.failover(false);
+          try {
+            await this.browser.speak(text);
+          } catch {
+            /* the caption carries the message if the browser voice fails too */
+          }
+          return;
+        }
+
+        // Any other failure stays on Groq for the session. Speak only this
+        // sentence with the browser voice so the reply is not lost, and go
+        // back to Groq for the next one.
+        try {
+          await this.browser.speak(text);
+        } catch {
+          /* the caption carries the message */
+        }
       }
     } finally {
       this.speaking = false;

@@ -112,7 +112,9 @@ export class AgentSession {
   }
 
   async listen(): Promise<void> {
-    if (this.disposed || this.state.inputMode !== 'voice') return;
+    // The record button stays usable in text mode: an automatic text fallback
+    // only covers the question that was not understood.
+    if (this.disposed) return;
 
     if (this.speech.isSpeaking) {
       this.speech.stopSpeaking();

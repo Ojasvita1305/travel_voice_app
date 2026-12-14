@@ -132,10 +132,17 @@ export function ConversationPanel({
         />
       </div>
 
-      {textMode && (
+      {textMode && !state.autoTextMode && (
         <p className="hint" style={{ padding: '0 16px 12px', margin: 0 }}>
           <ChatIcon width={12} height={12} style={{ verticalAlign: '-2px', marginRight: 4 }} />
           Text mode is on. The agent still speaks its replies.
+        </p>
+      )}
+
+      {textMode && state.autoTextMode && (
+        <p className="hint" style={{ padding: '0 16px 12px', margin: 0 }}>
+          <ChatIcon width={12} height={12} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+          Type this answer, or tap the microphone to speak it. The next question goes back to voice.
         </p>
       )}
     </aside>

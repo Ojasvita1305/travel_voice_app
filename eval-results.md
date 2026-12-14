@@ -1,6 +1,6 @@
 # Travelbytrain evaluation results
 
-Run at 2026-12-12T15:29:58.302Z (IST date 2026-12-12).
+Run at 2026-12-14T07:32:26.568Z (IST date 2026-12-14).
 
 Models: NLU `openai/gpt-oss-20b`, STT `whisper-large-v3`, TTS `canopylabs/orpheus-v1-english`.
 
@@ -16,7 +16,7 @@ Models: NLU `openai/gpt-oss-20b`, STT `whisper-large-v3`, TTS `canopylabs/orpheu
 | Unconfirmed bookings | 0 | 0 |
 | Duplicate confirm safe | yes | yes |
 | Failure-path correctness | 100% | 100% |
-| Typed-turn latency | p50 614 ms, p90 1023 ms | p50 2500 ms, p90 5000 ms |
+| Typed-turn latency | p50 614 ms, p90 935 ms | p50 2500 ms, p90 5000 ms |
 
 ## Per group
 
@@ -33,7 +33,7 @@ Models: NLU `openai/gpt-oss-20b`, STT `whisper-large-v3`, TTS `canopylabs/orpheu
 
 | ID | Behaviour | Result | Detail |
 | --- | --- | --- | --- |
-| F1 | Speech fails twice | pass | mode=text, speaks=WELCOME,ASK_BOARDING,ERR_HEARD_NOTHING,ERR_SPEECH_RETRY |
+| F1 | Speech fails twice | pass | textForQuestion=true, voiceSameQuestion=true, step=DESTINATION, mode=voice, speaks=WELCOME,ASK_BOARDING,ERR_HEARD_NOTHING,ERR_SPEECH_RETRY,ERR_STATION_NOT_FOUND,ERR_HEARD_NOTHING,ERR_SPEECH_RETRY,STEP_DONE,ASK_DESTINATION |
 | F2 | Station not in database | pass | step=BOARDING, speaks=WELCOME,ASK_BOARDING,ERR_STATION_NOT_FOUND |
 | F3 | Station unclear | pass | first=true, showCandidates=true, candidates=1 |
 | F4 | Wrong interpretation | pass | step=PASSENGER, field=name |
@@ -41,10 +41,10 @@ Models: NLU `openai/gpt-oss-20b`, STT `whisper-large-v3`, TTS `canopylabs/orpheu
 | F6 | Invalid date | pass | step=DATE, speaks=ASK_DATE,ERR_DATE_RANGE |
 | F7 | Same source and destination | pass | step=DESTINATION, speaks=ASK_DESTINATION,ERR_SAME_STATION |
 | F8 | Language service unavailable | pass | fallback=true, step=DESTINATION, boarding=BCT |
-| F9 | Agent not progressing | pass | step=DATE, boarding=INDB, date=2026-12-13 |
+| F9 | Agent not progressing | pass | step=DATE, boarding=INDB, date=2026-12-15 |
 | F10 | Microphone blocked | pass | mode=text, speaks=WELCOME,ERR_MIC |
 | F11 | Ticket status requested | pass | speaks=WELCOME,STATUS_UNDER_WORK,ASK_INTENT_AGAIN |
-| F12 | Seats taken before confirmation | pass | step=RESULTS, bookingId=115, refreshed=true |
+| F12 | Seats taken before confirmation | pass | step=RESULTS, bookingId=275, refreshed=true |
 | F13 | Unclear confirmation | pass | before=0, after=0, speaks=ERR_CONFIRM_UNCLEAR |
 | F14 | Groq speech limit | pass | switched=true, spokeTwice=false, shortLineOnLaterError=false |
 

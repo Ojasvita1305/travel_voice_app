@@ -512,8 +512,8 @@ async function harnessAtReview(name: string): Promise<Harness | null> {
 
 const NAMES = ['Aarav Sharma', 'Meera Patel', 'Rohan Gupta', 'Ananya Rao', 'Vikram Singh'];
 const GENDERS = ['Male', 'Female', 'Other'];
-const TRAIN_PHRASES = ['first train', 'second one', 'TBT-103', 'the night train'];
-const TRAIN_INDEX = [0, 1, 2, 3];
+const CLASS_PHRASE: Record<ClassCode, string> = { SL: 'sleeper', '3A': '3A', '2A': '2A' };
+const ORDINALS = ['first train', 'second train', 'third train', 'fourth train'];
 
 interface JourneyOutcome {
   index: number;
@@ -529,12 +529,7 @@ const journeyTurnLatencies: number[] = [];
 async function runJourney(index: number): Promise<JourneyOutcome> {
   const fromIndia = index % 2 === 0;
   const offset = index % 3;
-  const trainIndex = TRAIN_INDEX[index % TRAIN_INDEX.length];
-  let classIndex = index % 3;
-  // TBT-104 2A is deliberately sold out every day.
-  if (trainIndex === 3 && classIndex === 2) classIndex = 1;
 
-  const classPhrase = ['sleeper', '3A', '2A'][classIndex];
   const name = NAMES[index % NAMES.length];
   const age = 24 + (index % 30);
   const gender = GENDERS[index % GENDERS.length];
@@ -544,6 +539,11 @@ async function runJourney(index: number): Promise<JourneyOutcome> {
   const destination = fromIndia ? 'Mumbai' : 'Indore';
   const datePhrase = ['today', 'tomorrow', 'day after tomorrow'][offset];
 
+  // The train and class are chosen from the live results, so a seeded
+  // sold-out day never turns a booking journey into a failure-path check.
+  let classPhrase = '';
+  let expectedClass: ClassCode = 'SL';
+
   const h = new Harness(`journey-${index}`);
   try {
   await h.start();
@@ -551,7 +551,28 @@ async function runJourney(index: number): Promise<JourneyOutcome> {
   await h.say(origin);
   await h.say(destination);
   await h.say(datePhrase);
-  await h.say(TRAIN_PHRASES[trainIndex]);
+
+  const allTrains = h.state.results ?? [];
+  if (allTrains.length === 0) {
+    return {
+      index,
+      ok: false,
+      detail: 'no trains came back for the chosen date',
+      wrongBooking: false,
+      unconfirmedBooking: false,
+      duplicateConfirmSafe: true,
+    };
+  }
+  const bookable = allTrains.filter((train) => train.classes.some((offer) => offer.seats > 0));
+  const picked = (bookable.length > 0 ? bookable : allTrains)[index % (bookable.length || allTrains.length)];
+  const position = allTrains.indexOf(picked);
+  const ordinal = ORDINALS[position] ?? `${position + 1} train`;
+  await h.say(index % 2 === 0 ? ordinal : picked.number);
+
+  const openClasses = picked.classes.filter((offer) => offer.seats > 0);
+  const chosen = openClasses[index % openClasses.length] ?? picked.classes[0];
+  expectedClass = chosen.cls;
+  classPhrase = CLASS_PHRASE[chosen.cls];
   await h.say(classPhrase);
   await h.say(name);
   await h.say(String(age));
@@ -597,7 +618,6 @@ async function runJourney(index: number): Promise<JourneyOutcome> {
   const expectedOrigin = fromIndia ? 'Indore Junction' : 'Mumbai Central';
   const expectedDestination = fromIndia ? 'Mumbai Central' : 'Indore Junction';
   const expectedDate = addDays(TODAY, offset);
-  const expectedClass = (['SL', '3A', '2A'] as ClassCode[])[classIndex];
   const selectedTrain = h.state.results?.find((train) => train.serviceId === h.state.selection?.serviceId);
 
   const problems: string[] = [];
@@ -656,19 +676,32 @@ function check(id: string, name: string, condition: boolean, detail: string): Fa
 async function runFailureChecks(): Promise<FailureCheck[]> {
   const checks: FailureCheck[] = [];
 
-  // F1: two failed recognitions move the step to text input.
+  // F1: two failed recognitions open text for that question, then the next
+  // question goes back to voice (the record button keeps working).
   {
     const h = new Harness('f1');
     await h.start();
     await h.button('selectBooking');
     await h.dispatch({ type: 'RECOGNITION_FAILED' });
     await h.dispatch({ type: 'RECOGNITION_FAILED' });
+    const fellBackForQuestion =
+      h.state.inputMode === 'text' &&
+      h.state.autoTextMode &&
+      h.speaks.includes('ERR_SPEECH_RETRY') &&
+      h.state.failedRecognitions >= 2;
+    // Speaking again for the same question also goes back to voice.
+    await h.dispatch({ type: 'TRANSCRIPT', text: 'zzzz' });
+    const voiceSameQuestion = h.state.inputMode === 'voice' && h.state.step === 'BOARDING';
+    await h.dispatch({ type: 'RECOGNITION_FAILED' });
+    await h.dispatch({ type: 'RECOGNITION_FAILED' });
+    await h.say('Indore');
+    const backToVoice = h.state.inputMode === 'voice' && h.state.step === 'DESTINATION';
     checks.push(
       check(
         'F1',
         'Speech fails twice',
-        h.state.inputMode === 'text' && h.speaks.includes('ERR_SPEECH_RETRY') && h.state.failedRecognitions >= 2,
-        `mode=${h.state.inputMode}, speaks=${h.speaks.join(',')}`
+        fellBackForQuestion && voiceSameQuestion && backToVoice,
+        `textForQuestion=${fellBackForQuestion}, voiceSameQuestion=${voiceSameQuestion}, step=${h.state.step}, mode=${h.state.inputMode}, speaks=${h.speaks.join(',')}`
       )
     );
   }

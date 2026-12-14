@@ -26,6 +26,12 @@ export type EditField = PassengerField | 'boarding' | 'destination' | 'date';
 export interface SessionState {
   step: Step;
   inputMode: InputMode;
+  /**
+   * True when the text input was opened automatically because speech was not
+   * understood twice on this question. Such a fallback lasts only for that
+   * question: the next step goes back to voice input.
+   */
+  autoTextMode: boolean;
   speechEngine: SpeechEngineName;
   failedRecognitions: number;
   unclearCount: number;
@@ -111,6 +117,7 @@ export type Event =
 export const initialState: SessionState = {
   step: 'LOGIN',
   inputMode: 'voice',
+  autoTextMode: false,
   speechEngine: 'groq',
   failedRecognitions: 0,
   unclearCount: 0,
@@ -438,6 +445,27 @@ function classOffer(results: TrainResult[], serviceId: number, cls: ClassCode): 
 /* ------------------------------------------------------------------ */
 
 export function transition(state: SessionState, event: Event): Transition {
+  const result = reduce(state, event);
+
+  // An automatic text fallback only covers the question that failed. As soon
+  // as the machine moves to another question it goes back to voice input, so
+  // the recording button keeps working for every later field.
+  if (state.autoTextMode && result.state.step !== state.step) {
+    return {
+      state: {
+        ...result.state,
+        inputMode: 'voice',
+        autoTextMode: false,
+        failedRecognitions: 0,
+      },
+      effects: result.effects,
+    };
+  }
+
+  return result;
+}
+
+function reduce(state: SessionState, event: Event): Transition {
   switch (event.type) {
     case 'BUTTON':
       return onButton(state, event);
@@ -457,7 +485,7 @@ export function transition(state: SessionState, event: Event): Transition {
     case 'API_ERROR':
       return onApiError(state, event);
     case 'SET_INPUT_MODE':
-      return { state: { ...state, inputMode: event.mode }, effects: [] };
+      return { state: { ...state, inputMode: event.mode, autoTextMode: false }, effects: [] };
     default:
       return { state, effects: [] };
   }
@@ -466,14 +494,21 @@ export function transition(state: SessionState, event: Event): Transition {
 function onUtterance(state: SessionState, event: { type: 'TRANSCRIPT' | 'TYPED_TEXT'; text: string }): Transition {
   const text = event.text.trim();
   if (!text) return onRecognitionFailed(state);
-  if (state.step === 'LOGIN' || state.step === 'PAYMENT' || state.step === 'TICKET') {
-    if (state.step === 'PAYMENT') {
-      return { state, effects: [speak('PAY_TAP_ONLY')] };
+
+  // Speech worked, so drop an automatic text fallback straight away.
+  const base: SessionState =
+    event.type === 'TRANSCRIPT' && state.autoTextMode
+      ? { ...state, inputMode: 'voice', autoTextMode: false, failedRecognitions: 0 }
+      : state;
+
+  if (base.step === 'LOGIN' || base.step === 'PAYMENT' || base.step === 'TICKET') {
+    if (base.step === 'PAYMENT') {
+      return { state: base, effects: [speak('PAY_TAP_ONLY')] };
     }
-    return { state, effects: [] };
+    return { state: base, effects: [] };
   }
   return {
-    state: { ...state, busy: true },
+    state: { ...base, busy: true },
     effects: [{ type: 'CALL_NLU', utterance: text }],
   };
 }
@@ -482,7 +517,7 @@ function onRecognitionFailed(state: SessionState): Transition {
   const failures = state.failedRecognitions + 1;
   if (failures >= 2) {
     return {
-      state: { ...state, failedRecognitions: failures, inputMode: 'text' },
+      state: { ...state, failedRecognitions: failures, inputMode: 'text', autoTextMode: true },
       effects: [speak('ERR_SPEECH_RETRY'), { type: 'SET_INPUT_MODE', mode: 'text' }, { type: 'FOCUS_FIELD' }],
     };
   }
@@ -502,7 +537,7 @@ function onSpeechEngineError(
   const browserSupported = event.browserSupported !== false;
   if (!browserSupported) {
     return {
-      state: { ...state, speechEngine: 'browser', inputMode: 'text', speechSwitchTold: true },
+      state: { ...state, speechEngine: 'browser', inputMode: 'text', autoTextMode: false, speechSwitchTold: true },
       effects: [
         { type: 'SET_SPEECH_ENGINE', engine: 'browser' },
         { type: 'SET_INPUT_MODE', mode: 'text' },
@@ -581,7 +616,7 @@ function onButton(state: SessionState, event: Extract<Event, { type: 'BUTTON' }>
       if (!canEdit(state) || !event.field) return { state, effects: [] };
       if (event.field === 'boarding' || event.field === 'destination' || event.field === 'date') {
         return {
-          state: { ...state, editField: event.field, inputMode: 'text' },
+          state: { ...state, editField: event.field, inputMode: 'text', autoTextMode: false },
           effects: [{ type: 'FOCUS_FIELD', field: event.field }],
         };
       }
@@ -705,13 +740,13 @@ function onEditField(state: SessionState, event: Extract<Event, { type: 'EDIT_FI
 
   if (event.field === 'boarding' || event.field === 'destination') {
     return {
-      state: { ...state, editField: event.field, inputMode: 'text' },
+      state: { ...state, editField: event.field, inputMode: 'text', autoTextMode: false },
       effects: [callApi('stations/resolve', 'GET', { q: value, field: event.field })],
     };
   }
   if (event.field === 'date') {
     return {
-      state: { ...state, editField: 'date', inputMode: 'text' },
+      state: { ...state, editField: 'date', inputMode: 'text', autoTextMode: false },
       effects: [callApi('dates/parse', 'GET', { q: value, field: 'date' })],
     };
   }
@@ -1296,14 +1331,14 @@ function onApiError(state: SessionState, event: { endpoint?: string; code: strin
 
   if (code === 'NLU_UNAVAILABLE' || code === 'RATE_LIMITED') {
     return {
-      state: { ...base, inputMode: 'text', nluRulesOnly: true },
+      state: { ...base, inputMode: 'text', autoTextMode: false, nluRulesOnly: true },
       effects: [speak('ERR_LANGUAGE_BUSY'), { type: 'SET_INPUT_MODE', mode: 'text' }],
     };
   }
 
   if (code === 'MIC_DENIED') {
     return {
-      state: { ...base, inputMode: 'text' },
+      state: { ...base, inputMode: 'text', autoTextMode: false },
       effects: [speak('ERR_MIC'), { type: 'SET_INPUT_MODE', mode: 'text' }],
     };
   }

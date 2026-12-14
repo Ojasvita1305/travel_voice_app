@@ -109,7 +109,7 @@ state machine stays pure.
 | F11 | Ticket status requested | Says status is under work and asks booking or status again. |
 | F12 | Seats taken between draft and confirm | Says the seats were just taken, re-searches, returns to train selection. |
 | F13 | Unclear confirmation | Asks again, books nothing. |
-| F14 | Groq speech quota, error or timeout | Says it is switching to the browser voice, switches both listening and speaking for the rest of the session, keeps data, and if a browser API is missing falls back to text mode. |
+| F14 | Groq speech quota or rate limit (HTTP 429) | Says it is switching to the browser voice, switches both listening and speaking for the rest of the session, keeps data, and if a browser API is missing falls back to text mode. A one-off service error or timeout is retried on Groq, stays on Groq, and only that sentence is spoken by the browser voice. |
 
 Full guardrail list (G-01 … G-10) lives in the PRD and is implemented in
 `lib/stateMachine.ts` and the API routes.
@@ -194,7 +194,7 @@ run time, so the set never goes stale.
 
 ### Latest results
 
-Run at 2026-12-12T15:29Z **against the live deployment**
+Run at 2026-12-14T07:32Z **against the live deployment**
 (https://travelbytrain.vercel.app), NLU `openai/gpt-oss-20b`, STT
 `whisper-large-v3`, TTS `canopylabs/orpheus-v1-english`. Full output is in
 `eval-results.md` and `eval-results.json`.
@@ -209,7 +209,7 @@ Run at 2026-12-12T15:29Z **against the live deployment**
 | Unconfirmed bookings | 0 | 0 |
 | Duplicate confirm safe | yes | yes |
 | Failure-path correctness | 14/14 | 100% |
-| Typed-turn latency | p50 614 ms, p90 1023 ms | p50 2500 ms, p90 5000 ms |
+| Typed-turn latency | p50 614 ms, p90 935 ms | p50 2500 ms, p90 5000 ms |
 
 | Utterance group | Utterances | Intent | Slots |
 | --- | --- | --- | --- |
