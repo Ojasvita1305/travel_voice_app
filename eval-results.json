@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T07:32:26.568Z",
+  "generatedAt": "2026-12-14T07:42:21.638Z",
   "baseUrl": "https://travelbytrain.vercel.app",
   "istToday": "2026-12-14",
   "models": {
@@ -150,7 +150,7 @@
         "id": "F12",
         "name": "Seats taken before confirmation",
         "pass": true,
-        "detail": "step=RESULTS, bookingId=275, refreshed=true"
+        "detail": "step=RESULTS, bookingId=321, refreshed=true"
       },
       {
         "id": "F13",
@@ -169,7 +169,7 @@
   "latency": {
     "samples": 220,
     "p50": 614,
-    "p90": 935
+    "p90": 1023
   },
   "hardFailure": false
 }

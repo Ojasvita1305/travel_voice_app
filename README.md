@@ -194,7 +194,7 @@ run time, so the set never goes stale.
 
 ### Latest results
 
-Run at 2026-12-14T07:32Z **against the live deployment**
+Run at 2026-12-14T07:42Z **against the live deployment**
 (https://travelbytrain.vercel.app), NLU `openai/gpt-oss-20b`, STT
 `whisper-large-v3`, TTS `canopylabs/orpheus-v1-english`. Full output is in
 `eval-results.md` and `eval-results.json`.
@@ -209,7 +209,7 @@ Run at 2026-12-14T07:32Z **against the live deployment**
 | Unconfirmed bookings | 0 | 0 |
 | Duplicate confirm safe | yes | yes |
 | Failure-path correctness | 14/14 | 100% |
-| Typed-turn latency | p50 614 ms, p90 935 ms | p50 2500 ms, p90 5000 ms |
+| Typed-turn latency | p50 614 ms, p90 1023 ms | p50 2500 ms, p90 5000 ms |
 
 | Utterance group | Utterances | Intent | Slots |
 | --- | --- | --- | --- |

@@ -634,7 +634,12 @@ function onButton(state: SessionState, event: Extract<Event, { type: 'BUTTON' }>
 
     case 'restart':
       return {
-        state: { ...initialState, step: 'INTENT', speechEngine: state.speechEngine, inputMode: state.inputMode },
+        state: {
+          ...initialState,
+          step: 'INTENT',
+          speechEngine: state.speechEngine,
+          inputMode: state.autoTextMode ? 'voice' : state.inputMode,
+        },
         effects: [speak('WELCOME')],
       };
 
